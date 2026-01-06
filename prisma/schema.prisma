@@ -1,0 +1,56 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String   // Senha criptografada
+  bio       String?  // Perfil: biografia opcional
+  avatarUrl String?  // Perfil: foto opcional
+  createdAt DateTime @default(now())
+
+  // Relacionamentos
+  recipes   Recipe[] // Um usuário pode ter várias receitas
+  messagesSent     Message[] @relation("SentMessages")
+  messagesReceived Message[] @relation("ReceivedMessages")
+}
+
+model Recipe {
+  id           String   @id @default(uuid())
+  title        String
+  ingredients  String   // Texto longo ou JSON com a lista
+  instructions String   // O passo a passo gerado pela IA
+  isAiGenerated Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  // Relacionamento com o autor
+  authorId     String
+  author       User     @relation(fields: [authorId], references: [id])
+}
+
+model Message {
+  id         String   @id @default(uuid())
+  content    String
+  createdAt  DateTime @default(now())
+
+  // Quem enviou
+  senderId   String
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id])
+
+  // Quem recebeu
+  receiverId String
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+}
